@@ -4,8 +4,14 @@ import { open, pause, screen, snapshot, start, waitFor } from './helpers.mjs';
 
 const PHONE = { width: 390, height: 780, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const sel = (key) => `[data-key="${key}"]`;
-const click = async (page, key) => (await page.waitForSelector(`${sel(key)}:not(:disabled)`, { visible: true })).click();
-const tap = async (page, key) => (await page.waitForSelector(`${sel(key)}:not(:disabled)`, { visible: true })).tap();
+/** A panel may be drawn again between finding a button and pressing it: look for it once more then. */
+const press = async (page, key, how) => {
+  for (let i = 0; ; i++) {
+    try { await (await page.waitForSelector(`${sel(key)}:not(:disabled)`, { visible: true }))[how](); return; } catch (error) { if (i === 4 || !/detached|not clickable/i.test(error.message)) throw error; }
+  }
+};
+const click = (page, key) => press(page, key, 'click');
+const tap = (page, key) => press(page, key, 'tap');
 const exists = async (page, key) => !!(await page.$(sel(key)));
 
 /** Who or what holds fact `id`. */
